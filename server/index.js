@@ -1,6 +1,7 @@
  const express = require('express');
  const cors = require('cors');
  const dotenv = require('dotenv');
+ const path = require('path');
  const { connectToDatabase } = require('./db/connection');
  
  dotenv.config();
@@ -9,6 +10,11 @@
  
  app.use(cors());
  app.use(express.json());
+
+ // Serve static files in production
+ if (process.env.NODE_ENV === 'production') {
+   app.use(express.static(path.join(__dirname, '../build')));
+ }
  
 // Routes
 const authRoutes = require('./routes/auth');
@@ -29,11 +35,16 @@ app.use('/api/contact', contactRoutes);
    res.json({ status: 'ok', service: 'agrihub-backend' });
  });
  
- const PORT = process.env.PORT || 5000;
- connectToDatabase().then(() => {
-   app.listen(PORT, () => {
-     console.log(`Server running on port ${PORT}`);
-   });
- });
- 
+ // Serve React app for any unknown routes in production
+if (process.env.NODE_ENV === 'production') {
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../build/index.html'));
+  });
+}
 
+const PORT = process.env.PORT || 5000;
+connectToDatabase().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT} in ${process.env.NODE_ENV} mode`);
+  });
+});
